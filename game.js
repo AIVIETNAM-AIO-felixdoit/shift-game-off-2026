@@ -296,12 +296,18 @@ function boot() {
   // ═════════════════ Audio ═════════════════
   const Sound = {
     ctx: null, master: null, sfx: null, music: null, filter: null, noise: null,
-    muted: false, step: 0, next: 0, gravity: 1,
+    muted: false, step: 0, next: 0, gravity: 1, at: null,
     init() {
       if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      const a = this.ctx = new AC();
+      this.setup(new AC());
+      setInterval(() => this.schedule(), 25);
+    },
+    /** Time for the next sound: `at` lets an offline renderer place sounds on its own timeline. */
+    now() { return this.at !== null ? this.at : this.ctx.currentTime; },
+    setup(a) {
+      this.ctx = a;
       this.master = a.createGain(); this.master.gain.value = 0.55; this.master.connect(a.destination);
       this.sfx = a.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.master);
       this.filter = a.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 2200; this.filter.Q.value = 4;
@@ -312,7 +318,6 @@ function boot() {
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.next = a.currentTime + 0.1;
-      setInterval(() => this.schedule(), 25);
     },
     toggleMute() {
       this.muted = !this.muted;
@@ -320,7 +325,7 @@ function boot() {
     },
     tone(freq, dur, type = 'square', vol = 0.1, slide = 0, at = 0, dest = null) {
       if (!this.ctx) return;
-      const t = at || this.ctx.currentTime;
+      const t = at || this.now();
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
       o.type = type;
       o.frequency.setValueAtTime(freq, t);
@@ -333,7 +338,7 @@ function boot() {
     },
     hiss(dur, vol, type = 'bandpass', freq = 1500, at = 0, dest = null, sweepTo = 0) {
       if (!this.ctx) return;
-      const t = at || this.ctx.currentTime;
+      const t = at || this.now();
       const s = this.ctx.createBufferSource(); s.buffer = this.noise;
       const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t);
       if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
@@ -349,7 +354,7 @@ function boot() {
       if (g === -1) this.tone(220, 0.16, 'square', 0.08, 880); else this.tone(880, 0.16, 'square', 0.08, 220);
       this.tone(g === -1 ? 110 : 440, 0.22, 'sine', 0.12, g === -1 ? 440 : 110);
       this.hiss(0.25, 0.12, 'bandpass', g === -1 ? 600 : 4000, 0, null, g === -1 ? 4000 : 600);
-      const t = this.ctx.currentTime, f = this.filter.frequency;
+      const t = this.now(), f = this.filter.frequency;
       f.cancelScheduledValues(t); f.setValueAtTime(350, t); f.exponentialRampToValueAtTime(2200, t + 0.45);
     },
     land(impact) { this.tone(150, 0.09, 'triangle', Math.min(0.2, impact / 60), 50); },
@@ -358,17 +363,17 @@ function boot() {
       this.tone(420, 0.45, 'sawtooth', 0.14, 35);
       this.tone(90, 0.5, 'sine', 0.25, 30);
       this.hiss(0.4, 0.3, 'lowpass', 3000, 0, null, 200);
-      const t = this.ctx.currentTime, g = this.music.gain;
+      const t = this.now(), g = this.music.gain;
       g.cancelScheduledValues(t); g.setValueAtTime(0.08, t); g.linearRampToValueAtTime(0.42, t + 1.2);
     },
     shard() {
       if (!this.ctx) return;
-      const t = this.ctx.currentTime;
+      const t = this.now();
       [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, 0.18, 'sine', 0.1, 0, t + i * 0.05));
     },
     exit() {
       if (!this.ctx) return;
-      const t = this.ctx.currentTime;
+      const t = this.now();
       [523, 659, 784, 1046, 1318].forEach((f, i) => {
         this.tone(f, 0.25, 'square', 0.06, 0, t + i * 0.07);
         this.tone(f * 2, 0.2, 'sine', 0.05, 0, t + i * 0.07);
@@ -379,7 +384,7 @@ function boot() {
     blip() { this.tone(660, 0.07, 'square', 0.06, 990); },
     fanfare() {
       if (!this.ctx) return;
-      const t = this.ctx.currentTime;
+      const t = this.now();
       [[523, 0], [659, 0.12], [784, 0.24], [1046, 0.36], [784, 0.54], [1046, 0.66], [1318, 0.8]].forEach(([f, d]) => {
         this.tone(f, 0.35, 'square', 0.07, 0, t + d);
         this.tone(f / 2, 0.35, 'triangle', 0.1, 0, t + d);
@@ -1196,4 +1201,19 @@ function boot() {
 
   // Dev shortcut: index.html#level=5 jumps straight into a level.
   const jump = location.hash.match(/level=(\d+)/);
-  if (jump) loadLevel(Math.min(LEVELS.length, Math.max(1, +jump[1])) - 1);}
+  if (jump) loadLevel(Math.min(LEVELS.length, Math.max(1, +jump[1])) - 1);
+
+  // Tooling hooks (trailer capture). Only exposed when the host page opts in.
+  if (window.__SHIFT_DEV) {
+    window.__shift = {
+      Sound,
+      loadLevel(i) { loadLevel(i); introTimer = 0; },
+      finish(frames, d) {
+        timer = frames; deaths = d;
+        LEVELS.forEach((l, i) => l.map.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '*') collected.add(`${i}:${c},${r}`); })));
+        finishGame();
+      },
+      get state() { return state; },
+    };
+  }
+}
