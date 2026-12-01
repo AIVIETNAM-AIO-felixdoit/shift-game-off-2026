@@ -1,44 +1,104 @@
+<div align="center">
+
+<img src="media/cover.png" alt="SHIFT" width="420">
+
 # SHIFT
 
-> *Gravity is just a suggestion.*
+**You can't jump. You can only flip gravity.**
 
-A neon gravity-flipping platformer made for **GitHub Game Off 2026** (theme: **SHIFT**).
+A neon gravity-flipping platformer made for **GitHub Game Off 2026** (theme: *SHIFT*).
 
-You can't jump. You can only **shift gravity**. Floors become ceilings, ceilings become floors. When you flip, the whole universe flips with you: the starfield reverses, the colors shift from cyan to magenta, and the music jumps an octave.
+[![Play on itch.io](https://img.shields.io/badge/PLAY_FREE-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://aivietnam-aio-felixdoit.itch.io/shift-gravity)
+[![Watch the trailer](https://img.shields.io/badge/WATCH-Trailer-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/t24pvbFux8c)
 
-## Play
+[![GitHub Game Off 2026](https://img.shields.io/badge/GitHub_Game_Off-2026-24292f?logo=github)](https://itch.io/jam/game-off-2026)
+[![Theme: SHIFT](https://img.shields.io/badge/theme-SHIFT-ff4fd8)](https://itch.io/jam/game-off-2026)
+[![JavaScript](https://img.shields.io/badge/vanilla-JavaScript-F7DF1E?logo=javascript&logoColor=black)](game.js)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-3ee8ff)](game.js)
+[![Platform](https://img.shields.io/badge/platform-browser%20%7C%20mobile-8a7dff)](https://aivietnam-aio-felixdoit.itch.io/shift-gravity)
+[![License: MIT](https://img.shields.io/badge/license-MIT-ffd166)](LICENSE)
 
-Open `index.html` in any modern browser. There is nothing to install and no build step.
+<img src="media/gameplay.gif" alt="SHIFT gameplay" width="640">
 
-| Action | Keys |
-|---|---|
-| Move | ← → / A D |
-| Shift gravity | Space / W / ↑ / Z |
-| Restart level | R |
-| Pause | P / Esc |
-| Mute | M |
+</div>
 
-Touch controls appear automatically on phones and tablets.
+## About
+
+Floors become ceilings. Ceilings become floors.
+
+In **SHIFT**, the only action you have is flipping gravity, and every flip turns the whole universe upside down with you. The starfield reverses direction, the world changes from cyan to magenta, and the soundtrack jumps up an octave. Find the right moment to let go, land between the spikes, and reach the exit.
+
+## Trailer
+
+<div align="center">
+<a href="https://youtu.be/t24pvbFux8c">
+  <img src="https://img.youtube.com/vi/t24pvbFux8c/maxresdefault.jpg" alt="Watch the SHIFT trailer on YouTube" width="640">
+</a>
+</div>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="media/screenshot-1.png" alt="Flipping gravity in The Long Way Round"></td>
+    <td><img src="media/screenshot-2.png" alt="Grabbing a shard in Leap of Faith"></td>
+  </tr>
+  <tr>
+    <td><img src="media/screenshot-3.png" alt="Weaving between the Pillars of Shift"></td>
+    <td><img src="media/screenshot-4.png" alt="Spikes are not forgiving"></td>
+  </tr>
+</table>
+
+<div align="center"><img src="media/screenshot-5.png" alt="Rank S results screen" width="49%"></div>
 
 ## Features
 
-- 8 handcrafted levels, from a tutorial up to "Leap of Faith"
-- 8 hidden ◆ shards for players who want to go back and collect everything
-- S / A / B / C ranking, plus a best time saved in your browser
-- Procedural chiptune soundtrack and sound effects (WebAudio, no audio files)
-- Glitch, screen shake, particles, squash & stretch, and afterimage trails
-- Every level is checked by a headless solver to make sure it can be completed
+- **One mechanic, explored in depth.** 8 handcrafted levels, from a gentle tutorial up to *Leap of Faith*.
+- **8 hidden ◆ shards** for completionists.
+- **S / A / B / C ranking** at the end, plus a best time saved in your browser.
+- **A world that reacts to every flip.** Reversing starfield, color shift, glitch, screen shake, particles, squash & stretch and afterimage trails.
+- **Procedural chiptune soundtrack** generated with WebAudio, which jumps an octave when gravity flips. There are no audio files.
+- **Plays anywhere.** Runs in the browser on desktop and mobile, with touch controls.
+- **Every level is proven beatable.** A headless solver runs the real physics to check each exit and shard can be reached.
 
-## Tech
+## Controls
 
-Vanilla JavaScript, Canvas 2D and WebAudio. No libraries and no assets: everything is drawn and synthesized in code.
+| Action | Keyboard | Touch |
+|---|---|---|
+| Move | `←` `→` / `A` `D` | Left-side buttons |
+| Shift gravity | `Space` / `W` / `↑` / `Z` | Big **SHIFT** button |
+| Restart level | `R` | |
+| Pause | `P` / `Esc` | |
+| Mute | `M` | |
 
-- `index.html`: the page and canvas
-- `game.js`: levels, physics, rendering, audio and input
+**Rank S:** collect every ◆ with 6 deaths or fewer.
+
+## Run locally
+
+There is nothing to install and no build step.
+
+```bash
+git clone https://github.com/AIVIETNAM-AIO-felixdoit/shift-game-off-2026.git
+cd shift-game-off-2026
+# open index.html in your browser, or serve it:
+npx serve .
+```
+
+To jump straight to a level, open `index.html#level=5`.
+
+## How it's built
+
+| | |
+|---|---|
+| **Engine** | None. Vanilla JavaScript + Canvas 2D in a single [`game.js`](game.js) |
+| **Physics** | Fixed 60 Hz timestep, axis-separated AABB vs tile collision, coyote time and input buffering |
+| **Graphics** | Everything is drawn in code: pre-rendered neon tile layers that crossfade with gravity, particles, and a circle-wipe transition |
+| **Audio** | WebAudio synthesis for all SFX and music, with a lowpass filter sweep on every flip |
+| **Level design** | 32×18 ASCII grids, each checked by a breadth-first solver that runs the real game physics |
 
 ### Level format
 
-Levels are 32×18 character grids at the top of `game.js`:
+Levels sit at the top of [`game.js`](game.js) and are easy to edit:
 
 ```
 #  wall        ^  spike (points away from the wall it touches)
@@ -46,8 +106,12 @@ P  start       E  exit
 *  shard       .  empty
 ```
 
-Dev shortcut: open `index.html#level=5` to jump straight to a level.
+## Credits
+
+Made for [GitHub Game Off 2026](https://itch.io/jam/game-off-2026).
+
+The code and in-game text were written with the help of Claude (Anthropic). All visuals and music are generated by code at runtime. The trailer narration uses Microsoft neural text-to-speech.
 
 ## License
 
-MIT
+[MIT](LICENSE)
